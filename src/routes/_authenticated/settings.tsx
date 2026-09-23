@@ -48,7 +48,13 @@ function SettingsPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [profile?.id]);
 
-  async function patch(values: Record<string, unknown>) {
+  type ProfilePatch = {
+    language?: string;
+    dark_mode?: boolean;
+    notify_important?: boolean;
+  };
+
+  async function patch(values: ProfilePatch) {
     if (!profile) return;
     const { error } = await supabase.from("profiles").update(values).eq("id", profile.id);
     if (error) { toast.error(error.message); return; }
