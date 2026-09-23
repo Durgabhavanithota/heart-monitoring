@@ -73,9 +73,8 @@ function Profile() {
     setBusy(true);
     const { error } = await supabase.auth.updateUser({
       password: newPassword,
-      // @ts-expect-error current_password is supported by Lovable Cloud auth
       current_password: currentPassword,
-    });
+    } as Parameters<typeof supabase.auth.updateUser>[0]);
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     toast.success("Password changed");
