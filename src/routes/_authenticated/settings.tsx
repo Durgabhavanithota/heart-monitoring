@@ -51,7 +51,7 @@ function SettingsPage() {
   async function patch(values: Record<string, unknown>) {
     if (!profile) return;
     const { error } = await supabase.from("profiles").update(values).eq("id", profile.id);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     qc.invalidateQueries({ queryKey: ["profile"] });
   }
 

@@ -40,7 +40,7 @@ function AuthPage() {
     setBusy(true);
     const { error } = await supabase.auth.signInWithPassword({ email, password });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Welcome back");
     navigate({ to: "/dashboard", replace: true });
   }
@@ -57,7 +57,7 @@ function AuthPage() {
       },
     });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     if (data.session) {
       toast.success("Account created");
       navigate({ to: "/dashboard", replace: true });
@@ -73,7 +73,7 @@ function AuthPage() {
     });
     if (result.error) {
       setBusy(false);
-      return toast.error("Google sign-in failed. Please try again.");
+      { toast.error("Google sign-in failed. Please try again."); return; }
     }
     if (result.redirected) return;
     setBusy(false);
@@ -81,11 +81,11 @@ function AuthPage() {
   }
 
   async function handleForgot() {
-    if (!email) return toast.error("Enter your email address first");
+    if (!email) { toast.error("Enter your email address first"); return; }
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: `${window.location.origin}/reset-password`,
     });
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Password reset link sent to your email");
   }
 

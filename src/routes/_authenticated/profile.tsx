@@ -63,7 +63,7 @@ function Profile() {
     setBusy(true);
     const { error } = await supabase.from("profiles").update({ full_name: fullName }).eq("id", profile!.id);
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Profile updated");
     qc.invalidateQueries({ queryKey: ["profile"] });
   }
@@ -77,7 +77,7 @@ function Profile() {
       current_password: currentPassword,
     });
     setBusy(false);
-    if (error) return toast.error(error.message);
+    if (error) { toast.error(error.message); return; }
     toast.success("Password changed");
     setCurrentPassword("");
     setNewPassword("");
