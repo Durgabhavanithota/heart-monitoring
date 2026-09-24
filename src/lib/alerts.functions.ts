@@ -41,6 +41,13 @@ function buildBody(input: AlertInput, name: string, when: string) {
   return lines.join("\n");
 }
 
+// Convert a stored contact phone to E.164 (e.g. "+9198xxxxxx01") for Brevo.
+function normalizePhone(raw: string): string | null {
+  const digits = raw.replace(/\D/g, "");
+  if (digits.length < 8 || digits.length > 15) return null;
+  return `+${digits}`;
+}
+
 export const recordAndAlert = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: AlertInput) => data)
@@ -74,8 +81,7 @@ export const recordAndAlert = createServerFn({ method: "POST" })
       const text = buildBody(data, displayName, when);
       const lovableKey = process.env["LOVABLE_API_KEY"];
       const resendKey = process.env["RESEND_API_KEY"];
-      const twilioKey = process.env["TWILIO_API_KEY"];
-      const twilioFrom = process.env["TWILIO_FROM_NUMBER"];
+      const brevoKey = process.env["BREVO_API_KEY"];
 
       // --- Email via Resend ---
       if (resendKey && lovableKey) {
@@ -126,22 +132,33 @@ export const recordAndAlert = createServerFn({ method: "POST" })
         errors.push("Email service is not connected yet");
       }
 
-      // --- SMS via Twilio ---
-      if (twilioKey && lovableKey && twilioFrom) {
+      // --- SMS via Brevo (transactional SMS) ---
+      if (brevoKey && lovableKey) {
+        const sender = process.env["BREVO_SMS_SENDER"] ?? "HeartAlert";
         for (const c of contacts) {
           try {
-            const res = await fetch(`${GATEWAY}/twilio/Messages.json`, {
+            const to = normalizePhone(c.phone);
+            if (!to) {
+              errors.push(`SMS to ${c.phone} failed: not a valid phone number`);
+              continue;
+            }
+            const res = await fetch(`${GATEWAY}/brevo/transactional-sms/sms`, {
               method: "POST",
               headers: {
+                "Content-Type": "application/json",
                 Authorization: `Bearer ${lovableKey}`,
-                "X-Connection-Api-Key": twilioKey,
-                "Content-Type": "application/x-www-form-urlencoded",
+                "X-Connection-Api-Key": brevoKey,
               },
-              body: new URLSearchParams({ To: c.phone, From: twilioFrom, Body: text }),
+              body: JSON.stringify({
+                sender,
+                recipient: to,
+                content: text,
+                type: "transactional",
+              }),
             });
             if (!res.ok) {
               const body = await res.text();
-              console.error(`Twilio failed [${res.status}]: ${body}`);
+              console.error(`Brevo SMS failed [${res.status}]: ${body}`);
               errors.push(`SMS to ${c.phone} failed (${res.status})`);
             } else {
               smsSent += 1;
