@@ -142,7 +142,7 @@ export const recordAndAlert = createServerFn({ method: "POST" })
               errors.push(`SMS to ${c.phone} failed: not a valid phone number`);
               continue;
             }
-            const res = await fetch(`${GATEWAY}/brevo/transactional-sms/sms`, {
+            const res = await fetch(`${GATEWAY}/brevo/transactionalSMS/sms`, {
               method: "POST",
               headers: {
                 "Content-Type": "application/json",
