@@ -48,6 +48,22 @@ function normalizePhone(raw: string): string | null {
   return `+${digits}`;
 }
 
+// Short SMS text, e.g. "Emergency Alert: Dangerous heart rate detected. Heart rate: 135 BPM. ..."
+function buildSms(input: AlertInput, name: string) {
+  const kind =
+    input.source === "panic"
+      ? "Emergency button pressed"
+      : `${input.status.replace(/ Heart Rate$/i, "")} heart rate detected`;
+  const parts = [
+    `Emergency Alert: ${kind} for ${name}.`,
+    input.bpm != null ? `Heart rate: ${input.bpm} BPM.` : null,
+    `Status: ${input.status}.`,
+    "Please check immediately.",
+    input.locationUrl ? `Location: ${input.locationUrl}` : "Location: unavailable",
+  ];
+  return parts.filter(Boolean).join(" ");
+}
+
 export const recordAndAlert = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: AlertInput) => data)
@@ -177,7 +193,7 @@ export const recordAndAlert = createServerFn({ method: "POST" })
                   ...twilioHeaders,
                   "Content-Type": "application/x-www-form-urlencoded",
                 },
-                body: new URLSearchParams({ To: to, From: from, Body: text }),
+                body: new URLSearchParams({ To: to, From: from, Body: buildSms(data, displayName) }),
               });
               if (!res.ok) {
                 const body = await res.text();
