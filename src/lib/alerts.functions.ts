@@ -132,8 +132,73 @@ export const recordAndAlert = createServerFn({ method: "POST" })
         errors.push("Email service is not connected yet");
       }
 
-      // --- SMS via Brevo (transactional SMS) ---
-      if (brevoKey && lovableKey) {
+      // --- SMS via Twilio (preferred), Brevo as fallback ---
+      const twilioKey = process.env["TWILIO_API_KEY"];
+      if (twilioKey && lovableKey) {
+        const twilioHeaders = {
+          Authorization: `Bearer ${lovableKey}`,
+          "X-Connection-Api-Key": twilioKey,
+        };
+        // Use a configured sender, otherwise the first SMS-capable number on the account.
+        let from = process.env["TWILIO_FROM_NUMBER"] ?? null;
+        if (!from) {
+          try {
+            const res = await fetch(`${GATEWAY}/twilio/IncomingPhoneNumbers.json`, {
+              headers: twilioHeaders,
+            });
+            if (res.ok) {
+              const json = (await res.json()) as {
+                incoming_phone_numbers?: { phone_number: string; capabilities?: { sms?: boolean } }[];
+              };
+              from =
+                json.incoming_phone_numbers?.find((n) => n.capabilities?.sms !== false)
+                  ?.phone_number ?? null;
+            } else {
+              const body = await res.text();
+              console.error(`Twilio number lookup failed [${res.status}]: ${body}`);
+            }
+          } catch (e) {
+            console.error("Twilio number lookup error", e);
+          }
+        }
+        if (!from) {
+          errors.push("SMS not sent: your Twilio account has no SMS-capable phone number yet");
+        } else {
+          for (const c of contacts) {
+            const to = normalizePhone(c.phone);
+            if (!to) {
+              errors.push(`SMS to ${c.phone} failed: not a valid phone number`);
+              continue;
+            }
+            try {
+              const res = await fetch(`${GATEWAY}/twilio/Messages.json`, {
+                method: "POST",
+                headers: {
+                  ...twilioHeaders,
+                  "Content-Type": "application/x-www-form-urlencoded",
+                },
+                body: new URLSearchParams({ To: to, From: from, Body: text }),
+              });
+              if (!res.ok) {
+                const body = await res.text();
+                console.error(`Twilio SMS failed [${res.status}]: ${body}`);
+                let reason = `${res.status}`;
+                try {
+                  const parsed = JSON.parse(body) as { message?: string };
+                  if (parsed.message) reason = parsed.message;
+                } catch {
+                  /* keep status */
+                }
+                errors.push(`SMS to ${c.phone} failed: ${reason}`);
+              } else {
+                smsSent += 1;
+              }
+            } catch (e) {
+              errors.push(`SMS to ${c.phone} failed: ${(e as Error).message}`);
+            }
+          }
+        }
+      } else if (brevoKey && lovableKey) {
         const sender = process.env["BREVO_SMS_SENDER"] ?? "HeartAlert";
         for (const c of contacts) {
           try {
