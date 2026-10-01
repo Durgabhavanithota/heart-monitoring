@@ -177,6 +177,31 @@ export const recordAndAlert = createServerFn({ method: "POST" })
             console.error("Twilio number lookup error", e);
           }
         }
+        // Fallback: reuse the sender of the account's most recent successful outbound text
+        // (covers Twilio trial/test numbers that aren't listed as owned numbers).
+        if (!from) {
+          try {
+            const res = await fetch(`${GATEWAY}/twilio/Messages.json?PageSize=20`, {
+              headers: twilioHeaders,
+            });
+            if (res.ok) {
+              const json = (await res.json()) as {
+                messages?: { from: string; direction: string; status: string }[];
+              };
+              from =
+                json.messages?.find(
+                  (m) =>
+                    m.direction?.startsWith("outbound") &&
+                    ["delivered", "sent", "queued"].includes(m.status) &&
+                    m.from?.startsWith("+"),
+                )?.from ?? null;
+            } else {
+              console.error(`Twilio message lookup failed [${res.status}]: ${await res.text()}`);
+            }
+          } catch (e) {
+            console.error("Twilio message lookup error", e);
+          }
+        }
         if (!from) {
           errors.push("SMS not sent: your Twilio account has no SMS-capable phone number yet");
         } else {
