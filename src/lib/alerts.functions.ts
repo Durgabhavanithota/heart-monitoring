@@ -48,6 +48,22 @@ function normalizePhone(raw: string): string | null {
   return `+${digits}`;
 }
 
+// Short SMS text, e.g. "Emergency Alert: Dangerous heart rate detected. Heart rate: 135 BPM. ..."
+function buildSms(input: AlertInput, name: string) {
+  const kind =
+    input.source === "panic"
+      ? "Emergency button pressed"
+      : `${input.status.replace(/ Heart Rate$/i, "")} heart rate detected`;
+  const parts = [
+    `Emergency Alert: ${kind} for ${name}.`,
+    input.bpm != null ? `Heart rate: ${input.bpm} BPM.` : null,
+    `Status: ${input.status}.`,
+    "Please check immediately.",
+    input.locationUrl ? `Location: ${input.locationUrl}` : "Location: unavailable",
+  ];
+  return parts.filter(Boolean).join(" ");
+}
+
 export const recordAndAlert = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((data: AlertInput) => data)
@@ -161,6 +177,31 @@ export const recordAndAlert = createServerFn({ method: "POST" })
             console.error("Twilio number lookup error", e);
           }
         }
+        // Fallback: reuse the sender of the account's most recent successful outbound text
+        // (covers Twilio trial/test numbers that aren't listed as owned numbers).
+        if (!from) {
+          try {
+            const res = await fetch(`${GATEWAY}/twilio/Messages.json?PageSize=20`, {
+              headers: twilioHeaders,
+            });
+            if (res.ok) {
+              const json = (await res.json()) as {
+                messages?: { from: string; direction: string; status: string }[];
+              };
+              from =
+                json.messages?.find(
+                  (m) =>
+                    m.direction?.startsWith("outbound") &&
+                    ["delivered", "sent", "queued"].includes(m.status) &&
+                    m.from?.startsWith("+"),
+                )?.from ?? null;
+            } else {
+              console.error(`Twilio message lookup failed [${res.status}]: ${await res.text()}`);
+            }
+          } catch (e) {
+            console.error("Twilio message lookup error", e);
+          }
+        }
         if (!from) {
           errors.push("SMS not sent: your Twilio account has no SMS-capable phone number yet");
         } else {
@@ -177,7 +218,7 @@ export const recordAndAlert = createServerFn({ method: "POST" })
                   ...twilioHeaders,
                   "Content-Type": "application/x-www-form-urlencoded",
                 },
-                body: new URLSearchParams({ To: to, From: from, Body: text }),
+                body: new URLSearchParams({ To: to, From: from, Body: buildSms(data, displayName) }),
               });
               if (!res.ok) {
                 const body = await res.text();
