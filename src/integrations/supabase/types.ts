@@ -91,38 +91,53 @@ export type Database = {
       }
       profiles: {
         Row: {
+          age: number | null
+          blood_group: string | null
           created_at: string
           dark_mode: boolean
           email: string | null
           full_name: string | null
+          gender: string | null
           id: string
           language: string
+          medical_conditions: string | null
           notify_emergency: boolean
           notify_important: boolean
+          phone_number: string | null
           updated_at: string
           user_id: string
         }
         Insert: {
+          age?: number | null
+          blood_group?: string | null
           created_at?: string
           dark_mode?: boolean
           email?: string | null
           full_name?: string | null
+          gender?: string | null
           id?: string
           language?: string
+          medical_conditions?: string | null
           notify_emergency?: boolean
           notify_important?: boolean
+          phone_number?: string | null
           updated_at?: string
           user_id: string
         }
         Update: {
+          age?: number | null
+          blood_group?: string | null
           created_at?: string
           dark_mode?: boolean
           email?: string | null
           full_name?: string | null
+          gender?: string | null
           id?: string
           language?: string
+          medical_conditions?: string | null
           notify_emergency?: boolean
           notify_important?: boolean
+          phone_number?: string | null
           updated_at?: string
           user_id?: string
         }
