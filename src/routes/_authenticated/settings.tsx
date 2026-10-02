@@ -1,8 +1,10 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect } from "react";
 import { toast } from "sonner";
+import { Bell, ChevronLeft, ChevronRight, Globe2, LockKeyhole, Moon, UserRound } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import {
@@ -22,6 +24,8 @@ export const Route = createFileRoute("/_authenticated/settings")({
       { name: "description", content: "Choose your language, appearance and notification preferences." },
       { property: "og:title", content: "Settings - Heart Monitor" },
       { property: "og:description", content: "Choose your language, appearance and notification preferences." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: SettingsPage,
@@ -63,65 +67,32 @@ function SettingsPage() {
 
   return (
     <AppShell title={t("settings")}>
-      <section className="surface-card space-y-4 p-5">
-        <h2 className="text-lg font-semibold">{t("language")}</h2>
-        <Select
-          value={lang}
-          onValueChange={(v) => {
-            setLang(v as Lang);
-            patch({ language: v });
-          }}
-        >
-          <SelectTrigger>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {LANGUAGES.map((l) => (
-              <SelectItem key={l.code} value={l.code}>
-                {l.label}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+      <Button asChild variant="ghost" className="mb-5 -ml-2 gap-2"><Link to="/profile"><ChevronLeft className="size-4" />{t("profile")}</Link></Button>
+      <h1 className="font-display text-2xl font-semibold">App Settings</h1>
+      <section className="mt-5 rounded-lg border border-border bg-card p-5">
+        <h2 className="font-semibold">App Preferences</h2>
+        <div className="mt-4 flex items-center gap-3 border-b border-border pb-4">
+          <Moon className="size-5 shrink-0 text-primary" />
+          <div className="flex-1"><Label htmlFor="dark-toggle" className="text-base">{t("darkMode")}</Label><p className="text-sm text-muted-foreground">Use dark theme</p></div>
+          <Switch id="dark-toggle" checked={dark} onCheckedChange={(v) => { setDark(v); patch({ dark_mode: v }); }} />
+        </div>
+        <div className="mt-4 flex items-start gap-3">
+          <Globe2 className="mt-1 size-5 shrink-0 text-primary" />
+          <div className="flex-1 space-y-2"><Label>{t("language")}</Label><Select value={lang} onValueChange={(v) => { setLang(v as Lang); patch({ language: v }); }}><SelectTrigger aria-label={t("language")} className="max-w-xs"><SelectValue /></SelectTrigger><SelectContent>{LANGUAGES.map((l) => <SelectItem key={l.code} value={l.code}>{l.label}</SelectItem>)}</SelectContent></Select></div>
+        </div>
       </section>
-
-      <section className="surface-card mt-4 flex items-center justify-between p-5">
-        <div>
-          <h2 className="text-lg font-semibold">{t("darkMode")}</h2>
-          <p className="text-sm text-muted-foreground">Easier on the eyes at night.</p>
+      <section className="mt-4 rounded-lg border border-border bg-card p-5">
+        <h2 className="font-semibold">{t("notifications")}</h2>
+        <div className="mt-4 flex items-center gap-3 border-b border-border pb-4">
+          <Bell className="size-5 shrink-0 text-primary" /><div className="flex-1"><Label htmlFor="important-toggle" className="text-base">{t("importantAlerts")}</Label><p className="text-sm text-muted-foreground">Reminders and non-critical updates inside the app.</p></div>
+          <Switch id="important-toggle" checked={profile?.notify_important ?? true} disabled={!profile} onCheckedChange={(v) => patch({ notify_important: v })} />
         </div>
-        <Switch
-          checked={dark}
-          onCheckedChange={(v) => {
-            setDark(v);
-            patch({ dark_mode: v });
-          }}
-        />
+        <div className="mt-4 flex items-center justify-between gap-3"><div><p className="font-medium">{t("emergencyAlerts")}</p><p className="text-sm text-muted-foreground">Emergency alerts to saved contacts are always on.</p></div><span className="text-sm font-medium text-primary">Always on</span></div>
+        <Button asChild variant="link" className="mt-2 px-0"><Link to="/notifications">Open Notifications <ChevronRight className="ml-1 size-4" /></Link></Button>
       </section>
-
-      <section className="surface-card mt-4 space-y-5 p-5">
-        <h2 className="text-lg font-semibold">{t("notifications")}</h2>
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <Label className="text-base">{t("importantAlerts")}</Label>
-            <p className="text-sm text-muted-foreground">
-              Reminders and non-critical updates inside the app.
-            </p>
-          </div>
-          <Switch
-            checked={profile?.notify_important ?? true}
-            onCheckedChange={(v) => patch({ notify_important: v })}
-          />
-        </div>
-        <div className="flex items-center justify-between gap-4 border-t border-border pt-5">
-          <div>
-            <Label className="text-base">{t("emergencyAlerts")}</Label>
-            <p className="text-sm text-muted-foreground">
-              Always on. Emergency SMS and email are sent to your contacts whatever this shows.
-            </p>
-          </div>
-          <Switch checked disabled aria-label={t("emergencyAlerts")} />
-        </div>
+      <section className="mt-4 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+        <Button asChild variant="ghost" className="h-14 w-full justify-start rounded-none px-5"><Link to="/privacy"><LockKeyhole className="mr-3 size-5 text-primary" />Privacy <ChevronRight className="ml-auto size-4" /></Link></Button>
+        <Button asChild variant="ghost" className="h-14 w-full justify-start rounded-none px-5"><Link to="/profile"><UserRound className="mr-3 size-5 text-primary" />Account management <ChevronRight className="ml-auto size-4" /></Link></Button>
       </section>
     </AppShell>
   );
