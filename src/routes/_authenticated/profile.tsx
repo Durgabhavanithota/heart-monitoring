@@ -3,11 +3,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { LogOut, Settings, Trash2 } from "lucide-react";
+import { Bell, ChevronRight, LockKeyhole, LogOut, Pencil, Settings, ShieldCheck, Trash2, UserRound, Users } from "lucide-react";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -41,6 +42,12 @@ function Profile() {
   const qc = useQueryClient();
   const removeAccount = useServerFn(deleteMyAccount);
   const [fullName, setFullName] = useState("");
+  const [age, setAge] = useState("");
+  const [gender, setGender] = useState("");
+  const [phoneNumber, setPhoneNumber] = useState("");
+  const [bloodGroup, setBloodGroup] = useState("");
+  const [medicalConditions, setMedicalConditions] = useState("");
+  const [editing, setEditing] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -53,18 +60,38 @@ function Profile() {
       return data;
     },
   });
+  const { data: contacts } = useQuery({
+    queryKey: ["contacts"],
+    queryFn: async () => {
+      const { data, error } = await supabase.from("emergency_contacts").select("id, full_name, phone").order("created_at", { ascending: true });
+      if (error) throw error;
+      return data;
+    },
+  });
 
   useEffect(() => {
-    if (profile?.full_name) setFullName(profile.full_name);
-  }, [profile?.full_name]);
+    if (!profile) return;
+    setFullName(profile.full_name ?? "");
+    setAge(profile.age?.toString() ?? "");
+    setGender(profile.gender ?? "");
+    setPhoneNumber(profile.phone_number ?? "");
+    setBloodGroup(profile.blood_group ?? "");
+    setMedicalConditions(profile.medical_conditions ?? "");
+  }, [profile]);
 
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
+    if (!profile) { toast.error("Profile unavailable. Please try again."); return; }
     setBusy(true);
-    const { error } = await supabase.from("profiles").update({ full_name: fullName }).eq("id", profile!.id);
+    const { error } = await supabase.from("profiles").update({
+      full_name: fullName.trim(), age: age ? Number(age) : null, gender: gender.trim() || null,
+      phone_number: phoneNumber.trim() || null, blood_group: bloodGroup.trim() || null,
+      medical_conditions: medicalConditions.trim() || null,
+    }).eq("id", profile.id);
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     toast.success("Profile updated");
+    setEditing(false);
     qc.invalidateQueries({ queryKey: ["profile"] });
   }
 
@@ -104,45 +131,54 @@ function Profile() {
 
   return (
     <AppShell title={t("profile")}>
-      <section className="surface-card p-5">
-        <p className="text-sm text-muted-foreground">{t("email")}</p>
-        <p className="font-medium">{profile?.email}</p>
+      <section className="hero-gradient rounded-lg px-6 py-7 text-center">
+        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-primary-foreground/20"><UserRound className="size-8" /></div>
+        <h1 className="mt-3 font-display text-xl font-semibold">{profile?.full_name || t("profile")}</h1>
+        <p className="mt-1 break-all text-sm opacity-90">{profile?.phone_number || profile?.email}</p>
       </section>
-
-      <form onSubmit={saveProfile} className="surface-card mt-4 space-y-4 p-5">
-        <h2 className="text-lg font-semibold">{t("editProfile")}</h2>
-        <div className="space-y-2">
-          <Label htmlFor="p-name">{t("fullName")}</Label>
-          <Input id="p-name" value={fullName} onChange={(e) => setFullName(e.target.value)} />
-        </div>
-        <Button type="submit" disabled={busy}>
-          {t("save")}
-        </Button>
-      </form>
-
-      <form onSubmit={changePassword} className="surface-card mt-4 space-y-4 p-5">
-        <h2 className="text-lg font-semibold">{t("changePassword")}</h2>
-        <div className="space-y-2">
+      <section className="mt-4 rounded-lg border border-border bg-card p-5">
+        <div className="flex items-center justify-between gap-3"><h2 className="font-display text-lg font-semibold">Personal Information</h2><Button size="sm" onClick={() => setEditing(true)}><Pencil className="mr-2 size-4" />{t("editProfile")}</Button></div>
+        <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 text-sm">
+          {([ [t("fullName"), profile?.full_name], ["Age", profile?.age ? `${profile.age} years` : null], ["Gender", profile?.gender], [t("phone"), profile?.phone_number], ["Blood group", profile?.blood_group], ["Medical conditions", profile?.medical_conditions], [t("email"), profile?.email] ] as const).map(([label, value]) => <div key={label} className={label === t("fullName") || label === "Medical conditions" || label === t("email") ? "col-span-2 min-w-0" : "min-w-0"}><dt className="text-xs uppercase text-muted-foreground">{label}</dt><dd className="mt-1 break-words font-medium">{value || "Not set"}</dd></div>)}
+        </dl>
+      </section>
+      <Dialog open={editing} onOpenChange={setEditing}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto rounded-lg">
+          <DialogHeader><DialogTitle>{t("editProfile")}</DialogTitle></DialogHeader>
+          <form onSubmit={saveProfile} className="space-y-4">
+            <div className="space-y-2"><Label htmlFor="p-name">{t("fullName")}</Label><Input id="p-name" maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} /></div>
+            <div className="grid grid-cols-2 gap-3"><div className="space-y-2"><Label htmlFor="p-age">Age</Label><Input id="p-age" type="number" min={1} max={120} value={age} onChange={(e) => setAge(e.target.value)} /></div><div className="space-y-2"><Label htmlFor="p-gender">Gender</Label><Input id="p-gender" maxLength={40} value={gender} onChange={(e) => setGender(e.target.value)} /></div></div>
+            <div className="space-y-2"><Label htmlFor="p-phone">{t("phone")}</Label><Input id="p-phone" type="tel" maxLength={24} value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="p-blood">Blood group</Label><Input id="p-blood" maxLength={8} value={bloodGroup} onChange={(e) => setBloodGroup(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="p-conditions">Medical conditions</Label><Input id="p-conditions" maxLength={500} value={medicalConditions} onChange={(e) => setMedicalConditions(e.target.value)} /></div>
+            <Button type="submit" disabled={busy || !profile}>{t("save")}</Button>
+          </form>
+        </DialogContent>
+      </Dialog>
+      <section className="mt-4 rounded-lg border border-border bg-card p-5">
+        <div className="flex items-center gap-2"><Users className="size-5 text-danger" /><h2 className="font-display text-lg font-semibold">{t("emergencyContacts")}</h2></div>
+        {contacts?.length ? <div className="mt-4 space-y-3 text-sm">{contacts.slice(0, 2).map((contact, index) => <div key={contact.id}><p className="text-xs uppercase text-muted-foreground">{index === 0 ? "Primary contact" : "Additional contact"} · {contact.full_name}</p><p className="font-medium">{contact.phone}</p></div>)}{contacts.length > 2 && <p className="text-muted-foreground">+{contacts.length - 2} more contacts</p>}</div> : <p className="mt-3 text-sm text-muted-foreground">{t("noContacts")}</p>}
+        <Button asChild variant="link" className="mt-2 px-0"><Link to="/contacts">Manage contacts <ChevronRight className="ml-1 size-4" /></Link></Button>
+      </section>
+      <div className="mt-4 divide-y divide-border overflow-hidden rounded-lg border border-border bg-card">
+        {([{ to: "/settings", icon: Settings, label: "App Settings" }, { to: "/notifications", icon: Bell, label: "Notifications" }, { to: "/privacy", icon: ShieldCheck, label: "Privacy" }] as const).map(({ to, icon: Icon, label }) => <Button key={to} asChild variant="ghost" className="h-14 w-full justify-start rounded-none px-5"><Link to={to}><Icon className="mr-3 size-5 text-primary" />{label}<ChevronRight className="ml-auto size-4 text-muted-foreground" /></Link></Button>)}
+      </div>
+      <form onSubmit={changePassword} className="mt-4 rounded-lg border border-border bg-card p-5">
+        <h2 className="flex items-center gap-2 text-lg font-semibold"><LockKeyhole className="size-5 text-primary" />{t("changePassword")}</h2>
+        <div className="mt-4 space-y-2">
           <Label htmlFor="cur-pass">Current password</Label>
           <Input id="cur-pass" type="password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} />
         </div>
-        <div className="space-y-2">
+        <div className="mt-4 space-y-2">
           <Label htmlFor="new-pass">New password</Label>
           <Input id="new-pass" type="password" required minLength={6} value={newPassword} onChange={(e) => setNewPassword(e.target.value)} />
         </div>
-        <Button type="submit" variant="secondary" disabled={busy}>
+        <Button type="submit" variant="secondary" disabled={busy} className="mt-4">
           {t("changePassword")}
         </Button>
       </form>
 
       <div className="mt-4 space-y-3">
-        <Button asChild variant="outline" className="w-full justify-start">
-          <Link to="/settings">
-            <Settings className="mr-2 size-4" />
-            {t("settings")}
-          </Link>
-        </Button>
-
         <Button variant="outline" className="w-full justify-start" onClick={signOut}>
           <LogOut className="mr-2 size-4" />
           {t("logout")}
