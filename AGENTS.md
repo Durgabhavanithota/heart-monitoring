@@ -8,3 +8,5 @@
 > Commits you push to the connected branch sync back to Lovable and show up in
 > the editor, so keep the branch in a working state.
 <!-- LOVABLE:END -->
+
+- Keep profile detail pages under the authenticated route group and read or update user-owned records with the signed-in browser client, so existing row-level access controls continue to apply.
