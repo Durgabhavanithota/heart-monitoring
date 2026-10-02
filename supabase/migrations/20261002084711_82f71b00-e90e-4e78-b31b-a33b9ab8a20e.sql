@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN age integer, ADD COLUMN gender text, ADD COLUMN phone_number text, ADD COLUMN blood_group text, ADD COLUMN medical_conditions text;
