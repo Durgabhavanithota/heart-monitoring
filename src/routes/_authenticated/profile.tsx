@@ -8,7 +8,9 @@ import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,6 +25,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { deleteMyAccount } from "@/lib/account.functions";
 import { usePrefs } from "@/lib/i18n";
+import { profileFormSchema } from "@/lib/profile-validation";
 
 export const Route = createFileRoute("/_authenticated/profile")({
   head: () => ({
@@ -82,17 +85,44 @@ function Profile() {
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
     if (!profile) { toast.error("Profile unavailable. Please try again."); return; }
+    const parsed = profileFormSchema.safeParse({ fullName, age, gender, phoneNumber, bloodGroup, medicalConditions });
+    if (!parsed.success) {
+      toast.error(parsed.error.issues[0]?.message ?? "Check the profile details and try again.");
+      return;
+    }
     setBusy(true);
     const { error } = await supabase.from("profiles").update({
-      full_name: fullName.trim(), age: age ? Number(age) : null, gender: gender.trim() || null,
-      phone_number: phoneNumber.trim() || null, blood_group: bloodGroup.trim() || null,
-      medical_conditions: medicalConditions.trim() || null,
+      full_name: parsed.data.fullName, age: parsed.data.age, gender: parsed.data.gender,
+      phone_number: parsed.data.phoneNumber, blood_group: parsed.data.bloodGroup,
+      medical_conditions: parsed.data.medicalConditions || null,
     }).eq("id", profile.id);
     setBusy(false);
     if (error) { toast.error(error.message); return; }
     toast.success("Profile updated");
     setEditing(false);
     qc.invalidateQueries({ queryKey: ["profile"] });
+  }
+
+  function openProfileEditor() {
+    setFullName(profile?.full_name ?? "");
+    setAge(profile?.age?.toString() ?? "");
+    setGender(profile?.gender ?? "");
+    setPhoneNumber(profile?.phone_number ?? "");
+    setBloodGroup(profile?.blood_group ?? "");
+    setMedicalConditions(profile?.medical_conditions ?? "");
+    setEditing(true);
+  }
+
+  function closeProfileEditor(open: boolean) {
+    if (!open) {
+      setFullName(profile?.full_name ?? "");
+      setAge(profile?.age?.toString() ?? "");
+      setGender(profile?.gender ?? "");
+      setPhoneNumber(profile?.phone_number ?? "");
+      setBloodGroup(profile?.blood_group ?? "");
+      setMedicalConditions(profile?.medical_conditions ?? "");
+    }
+    setEditing(open);
   }
 
   async function changePassword(e: React.FormEvent) {
@@ -137,21 +167,25 @@ function Profile() {
         <p className="mt-1 break-all text-sm opacity-90">{profile?.phone_number || profile?.email}</p>
       </section>
       <section className="mt-4 rounded-lg border border-border bg-card p-5">
-        <div className="flex items-center justify-between gap-3"><h2 className="font-display text-lg font-semibold">Personal Information</h2><Button size="sm" onClick={() => setEditing(true)}><Pencil className="mr-2 size-4" />{t("editProfile")}</Button></div>
+        <div className="flex items-center justify-between gap-3"><h2 className="font-display text-lg font-semibold">Personal Information</h2><Button size="sm" onClick={openProfileEditor} disabled={!profile}><Pencil className="mr-2 size-4" />{t("editProfile")}</Button></div>
         <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 text-sm">
           {([ [t("fullName"), profile?.full_name], ["Age", profile?.age ? `${profile.age} years` : null], ["Gender", profile?.gender], [t("phone"), profile?.phone_number], ["Blood group", profile?.blood_group], ["Medical conditions", profile?.medical_conditions], [t("email"), profile?.email] ] as const).map(([label, value]) => <div key={label} className={label === t("fullName") || label === "Medical conditions" || label === t("email") ? "col-span-2 min-w-0" : "min-w-0"}><dt className="text-xs uppercase text-muted-foreground">{label}</dt><dd className="mt-1 break-words font-medium">{value || "Not set"}</dd></div>)}
         </dl>
       </section>
-      <Dialog open={editing} onOpenChange={setEditing}>
+      <Dialog open={editing} onOpenChange={closeProfileEditor}>
         <DialogContent className="max-h-[85vh] overflow-y-auto rounded-lg">
           <DialogHeader><DialogTitle>{t("editProfile")}</DialogTitle></DialogHeader>
           <form onSubmit={saveProfile} className="space-y-4">
-            <div className="space-y-2"><Label htmlFor="p-name">{t("fullName")}</Label><Input id="p-name" maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} /></div>
-            <div className="grid grid-cols-2 gap-3"><div className="space-y-2"><Label htmlFor="p-age">Age</Label><Input id="p-age" type="number" min={1} max={120} value={age} onChange={(e) => setAge(e.target.value)} /></div><div className="space-y-2"><Label htmlFor="p-gender">Gender</Label><Input id="p-gender" maxLength={40} value={gender} onChange={(e) => setGender(e.target.value)} /></div></div>
-            <div className="space-y-2"><Label htmlFor="p-phone">{t("phone")}</Label><Input id="p-phone" type="tel" maxLength={24} value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} /></div>
-            <div className="space-y-2"><Label htmlFor="p-blood">Blood group</Label><Input id="p-blood" maxLength={8} value={bloodGroup} onChange={(e) => setBloodGroup(e.target.value)} /></div>
-            <div className="space-y-2"><Label htmlFor="p-conditions">Medical conditions</Label><Input id="p-conditions" maxLength={500} value={medicalConditions} onChange={(e) => setMedicalConditions(e.target.value)} /></div>
-            <Button type="submit" disabled={busy || !profile}>{t("save")}</Button>
+            <div className="space-y-2"><Label htmlFor="p-name">{t("fullName")}</Label><Input id="p-name" required maxLength={100} value={fullName} onChange={(e) => setFullName(e.target.value)} /></div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="space-y-2"><Label htmlFor="p-age">Age</Label><Input id="p-age" type="number" required min={1} max={120} step={1} value={age} onChange={(e) => setAge(e.target.value)} /></div>
+              <div className="space-y-2"><Label htmlFor="p-gender">Gender</Label><Select value={gender} onValueChange={setGender}><SelectTrigger id="p-gender" aria-label="Gender"><SelectValue placeholder="Select gender" /></SelectTrigger><SelectContent><SelectItem value="Male">Male</SelectItem><SelectItem value="Female">Female</SelectItem><SelectItem value="Other">Other</SelectItem><SelectItem value="Prefer not to say">Prefer not to say</SelectItem></SelectContent></Select></div>
+            </div>
+            <div className="space-y-2"><Label htmlFor="p-phone">{t("phone")}</Label><Input id="p-phone" type="tel" required maxLength={24} autoComplete="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="+1 555 123 4567" /></div>
+            <div className="space-y-2"><Label htmlFor="p-blood">Blood group</Label><Select value={bloodGroup} onValueChange={setBloodGroup}><SelectTrigger id="p-blood" aria-label="Blood group"><SelectValue placeholder="Select blood group" /></SelectTrigger><SelectContent>{["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((group) => <SelectItem key={group} value={group}>{group}</SelectItem>)}</SelectContent></Select></div>
+            <div className="space-y-2"><Label htmlFor="p-conditions">Medical conditions <span className="text-muted-foreground">(optional)</span></Label><Textarea id="p-conditions" maxLength={500} rows={4} value={medicalConditions} onChange={(e) => setMedicalConditions(e.target.value)} /></div>
+            <div className="space-y-2"><Label htmlFor="p-email">{t("email")}</Label><Input id="p-email" type="email" readOnly value={profile?.email ?? ""} /></div>
+            <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={() => closeProfileEditor(false)}>{t("cancel")}</Button><Button type="submit" disabled={busy || !profile}>{busy ? "Saving…" : "Save changes"}</Button></div>
           </form>
         </DialogContent>
       </Dialog>
