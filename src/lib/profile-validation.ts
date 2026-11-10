@@ -22,7 +22,6 @@ export const profileFormSchema = z.object({
     .pipe(z.number().int().min(1, "Age must be at least 1.").max(120, "Age must be 120 or less.")),
   gender: z.enum(["Male", "Female", "Other", "Prefer not to say"], { message: "Select a gender option." }),
   phoneNumber: phoneNumberSchema,
-  secondaryPhoneNumber: phoneNumberSchema,
   bloodGroup: z.enum(["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"], { message: "Select a blood group." }),
   medicalConditions: z.string().trim().max(500, "Medical conditions must be 500 characters or fewer."),
 });
