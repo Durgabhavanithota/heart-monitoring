@@ -48,6 +48,7 @@ function Profile() {
   const [age, setAge] = useState("");
   const [gender, setGender] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [secondaryPhoneNumber, setSecondaryPhoneNumber] = useState("");
   const [bloodGroup, setBloodGroup] = useState("");
   const [medicalConditions, setMedicalConditions] = useState("");
   const [editing, setEditing] = useState(false);
@@ -78,6 +79,7 @@ function Profile() {
     setAge(profile.age?.toString() ?? "");
     setGender(profile.gender ?? "");
     setPhoneNumber(profile.phone_number ?? "");
+    setSecondaryPhoneNumber(profile.secondary_phone_number ?? "");
     setBloodGroup(profile.blood_group ?? "");
     setMedicalConditions(profile.medical_conditions ?? "");
   }, [profile]);
@@ -85,7 +87,7 @@ function Profile() {
   async function saveProfile(e: React.FormEvent) {
     e.preventDefault();
     if (!profile) { toast.error("Profile unavailable. Please try again."); return; }
-    const parsed = profileFormSchema.safeParse({ fullName, age, gender, phoneNumber, bloodGroup, medicalConditions });
+    const parsed = profileFormSchema.safeParse({ fullName, age, gender, phoneNumber, secondaryPhoneNumber, bloodGroup, medicalConditions });
     if (!parsed.success) {
       toast.error(parsed.error.issues[0]?.message ?? "Check the profile details and try again.");
       return;
@@ -93,7 +95,8 @@ function Profile() {
     setBusy(true);
     const { error } = await supabase.from("profiles").update({
       full_name: parsed.data.fullName, age: parsed.data.age, gender: parsed.data.gender,
-      phone_number: parsed.data.phoneNumber, blood_group: parsed.data.bloodGroup,
+      phone_number: parsed.data.phoneNumber, secondary_phone_number: parsed.data.secondaryPhoneNumber,
+      blood_group: parsed.data.bloodGroup,
       medical_conditions: parsed.data.medicalConditions || null,
     }).eq("id", profile.id);
     setBusy(false);
@@ -108,6 +111,7 @@ function Profile() {
     setAge(profile?.age?.toString() ?? "");
     setGender(profile?.gender ?? "");
     setPhoneNumber(profile?.phone_number ?? "");
+    setSecondaryPhoneNumber(profile?.secondary_phone_number ?? "");
     setBloodGroup(profile?.blood_group ?? "");
     setMedicalConditions(profile?.medical_conditions ?? "");
     setEditing(true);
@@ -119,6 +123,7 @@ function Profile() {
       setAge(profile?.age?.toString() ?? "");
       setGender(profile?.gender ?? "");
       setPhoneNumber(profile?.phone_number ?? "");
+      setSecondaryPhoneNumber(profile?.secondary_phone_number ?? "");
       setBloodGroup(profile?.blood_group ?? "");
       setMedicalConditions(profile?.medical_conditions ?? "");
     }
@@ -169,7 +174,7 @@ function Profile() {
       <section className="mt-4 rounded-lg border border-border bg-card p-5">
         <div className="flex items-center justify-between gap-3"><h2 className="font-display text-lg font-semibold">Personal Information</h2><Button size="sm" onClick={openProfileEditor} disabled={!profile}><Pencil className="mr-2 size-4" />{t("editProfile")}</Button></div>
         <dl className="mt-5 grid grid-cols-2 gap-x-5 gap-y-4 text-sm">
-          {([ [t("fullName"), profile?.full_name], ["Age", profile?.age ? `${profile.age} years` : null], ["Gender", profile?.gender], [t("phone"), profile?.phone_number], ["Blood group", profile?.blood_group], ["Medical conditions", profile?.medical_conditions], [t("email"), profile?.email] ] as const).map(([label, value]) => <div key={label} className={label === t("fullName") || label === "Medical conditions" || label === t("email") ? "col-span-2 min-w-0" : "min-w-0"}><dt className="text-xs uppercase text-muted-foreground">{label}</dt><dd className="mt-1 break-words font-medium">{value || "Not set"}</dd></div>)}
+          {([ [t("fullName"), profile?.full_name], ["Age", profile?.age ? `${profile.age} years` : null], ["Gender", profile?.gender], [t("phone"), profile?.phone_number], ["Secondary phone number", profile?.secondary_phone_number], ["Blood group", profile?.blood_group], ["Medical conditions", profile?.medical_conditions], [t("email"), profile?.email] ] as const).map(([label, value]) => <div key={label} className={label === t("fullName") || label === "Medical conditions" || label === t("email") ? "col-span-2 min-w-0" : "min-w-0"}><dt className="text-xs uppercase text-muted-foreground">{label}</dt><dd className="mt-1 break-words font-medium">{value || "Not set"}</dd></div>)}
         </dl>
       </section>
       <Dialog open={editing} onOpenChange={closeProfileEditor}>
@@ -182,6 +187,7 @@ function Profile() {
               <div className="space-y-2"><Label htmlFor="p-gender">Gender</Label><Select value={gender} onValueChange={setGender}><SelectTrigger id="p-gender" aria-label="Gender"><SelectValue placeholder="Select gender" /></SelectTrigger><SelectContent><SelectItem value="Male">Male</SelectItem><SelectItem value="Female">Female</SelectItem><SelectItem value="Other">Other</SelectItem><SelectItem value="Prefer not to say">Prefer not to say</SelectItem></SelectContent></Select></div>
             </div>
             <div className="space-y-2"><Label htmlFor="p-phone">{t("phone")}</Label><Input id="p-phone" type="tel" required maxLength={24} autoComplete="tel" value={phoneNumber} onChange={(e) => setPhoneNumber(e.target.value)} placeholder="+1 555 123 4567" /></div>
+            <div className="space-y-2"><Label htmlFor="p-secondary-phone">Secondary phone number</Label><Input id="p-secondary-phone" type="tel" required maxLength={24} autoComplete="tel-national" value={secondaryPhoneNumber} onChange={(e) => setSecondaryPhoneNumber(e.target.value)} placeholder="+1 555 987 6543" /></div>
             <div className="space-y-2"><Label htmlFor="p-blood">Blood group</Label><Select value={bloodGroup} onValueChange={setBloodGroup}><SelectTrigger id="p-blood" aria-label="Blood group"><SelectValue placeholder="Select blood group" /></SelectTrigger><SelectContent>{["A+", "A-", "B+", "B-", "AB+", "AB-", "O+", "O-"].map((group) => <SelectItem key={group} value={group}>{group}</SelectItem>)}</SelectContent></Select></div>
             <div className="space-y-2"><Label htmlFor="p-conditions">Medical conditions <span className="text-muted-foreground">(optional)</span></Label><Textarea id="p-conditions" maxLength={500} rows={4} value={medicalConditions} onChange={(e) => setMedicalConditions(e.target.value)} /></div>
             <div className="space-y-2"><Label htmlFor="p-email">{t("email")}</Label><Input id="p-email" type="email" readOnly value={profile?.email ?? ""} /></div>
