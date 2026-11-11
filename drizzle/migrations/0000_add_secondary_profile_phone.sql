@@ -1,0 +1,1 @@
+ALTER TABLE public.profiles ADD COLUMN secondary_phone_number text;
