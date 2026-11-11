@@ -104,6 +104,7 @@ export type Database = {
           notify_emergency: boolean
           notify_important: boolean
           phone_number: string | null
+          secondary_phone_number: string | null
           updated_at: string
           user_id: string
         }
@@ -121,6 +122,7 @@ export type Database = {
           notify_emergency?: boolean
           notify_important?: boolean
           phone_number?: string | null
+          secondary_phone_number?: string | null
           updated_at?: string
           user_id: string
         }
@@ -138,6 +140,7 @@ export type Database = {
           notify_emergency?: boolean
           notify_important?: boolean
           phone_number?: string | null
+          secondary_phone_number?: string | null
           updated_at?: string
           user_id?: string
         }
