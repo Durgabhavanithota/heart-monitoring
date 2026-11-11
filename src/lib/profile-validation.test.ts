@@ -1,4 +1,5 @@
-import { describe, expect, test } from "node:test";
+import assert from "node:assert/strict";
+import { describe, test } from "node:test";
 import { profileFormSchema } from "@/lib/profile-validation";
 
 const validProfile = {
@@ -14,21 +15,21 @@ const validProfile = {
 describe("profile details validation", () => {
   test("accepts valid required details and converts age to a number", () => {
     const result = profileFormSchema.safeParse(validProfile);
-    expect(result.success).toBe(true);
-    if (result.success) expect(result.data.age).toBe(34);
+    assert.equal(result.success, true);
+    if (result.success) assert.equal(result.data.age, 34);
   });
 
   test("rejects ages outside the allowed 1–120 range", () => {
-    expect(profileFormSchema.safeParse({ ...validProfile, age: "121" }).success).toBe(false);
+    assert.equal(profileFormSchema.safeParse({ ...validProfile, age: "121" }).success, false);
   });
 
   test("requires a valid secondary phone number", () => {
-    expect(profileFormSchema.safeParse({ ...validProfile, secondaryPhoneNumber: "" }).success).toBe(false);
-    expect(profileFormSchema.safeParse({ ...validProfile, secondaryPhoneNumber: "abc1234567" }).success).toBe(false);
+    assert.equal(profileFormSchema.safeParse({ ...validProfile, secondaryPhoneNumber: "" }).success, false);
+    assert.equal(profileFormSchema.safeParse({ ...validProfile, secondaryPhoneNumber: "abc1234567" }).success, false);
   });
 
   test("accepts only the supported gender and blood-group choices", () => {
-    expect(profileFormSchema.safeParse({ ...validProfile, gender: "Not listed" }).success).toBe(false);
-    expect(profileFormSchema.safeParse({ ...validProfile, bloodGroup: "C+" }).success).toBe(false);
+    assert.equal(profileFormSchema.safeParse({ ...validProfile, gender: "Not listed" }).success, false);
+    assert.equal(profileFormSchema.safeParse({ ...validProfile, bloodGroup: "C+" }).success, false);
   });
 });
