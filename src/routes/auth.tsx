@@ -30,6 +30,7 @@ function AuthPage() {
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [mode, setMode] = useState("login");
+  const [signupNotice, setSignupNotice] = useState("");
 
   useEffect(() => {
     if (!loading && user) navigate({ to: "/dashboard", replace: true });
@@ -47,22 +48,36 @@ function AuthPage() {
 
   async function handleSignup(e: React.FormEvent) {
     e.preventDefault();
+    if (!fullName.trim()) { toast.error("Enter your full name"); return; }
     setBusy(true);
-    const { data, error } = await supabase.auth.signUp({
-      email,
-      password,
-      options: {
-        emailRedirectTo: window.location.origin,
-        data: { full_name: fullName },
-      },
-    });
-    setBusy(false);
-    if (error) { toast.error(error.message); return; }
-    if (data.session) {
-      toast.success("Account created");
-      navigate({ to: "/dashboard", replace: true });
-    } else {
-      toast.success("Check your email to confirm your account");
+    setSignupNotice("");
+    try {
+      const { data, error } = await supabase.auth.signUp({
+        email: email.trim(),
+        password,
+        options: {
+          emailRedirectTo: window.location.origin,
+          data: { full_name: fullName.trim() },
+        },
+      });
+      if (error) { toast.error(error.message); return; }
+      if (!data.session) {
+        setSignupNotice("Account created. Check your email to confirm it, then sign in to finish your profile.");
+        return;
+      }
+
+      const { data: verifiedUser, error: sessionError } = await supabase.auth.getUser();
+      if (sessionError || !verifiedUser.user) {
+        toast.error("Your account was created, but we could not confirm the sign-in. Please log in to continue.");
+        return;
+      }
+
+      toast.success("Account created. Complete your profile to continue.");
+      navigate({ to: "/profile-completion", replace: true });
+    } catch {
+      toast.error("Could not create your account. Please try again.");
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -146,6 +161,8 @@ function AuthPage() {
               </form>
             </TabsContent>
           </Tabs>
+
+          {signupNotice && <p role="status" className="mt-4 text-sm text-primary">{signupNotice}</p>}
 
           <div className="my-5 flex items-center gap-3 text-xs text-muted-foreground">
             <span className="h-px flex-1 bg-border" />

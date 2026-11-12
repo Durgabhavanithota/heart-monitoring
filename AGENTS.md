@@ -11,3 +11,4 @@
 
 - Keep profile detail pages under the authenticated route group and read or update user-owned records with the signed-in browser client, so existing row-level access controls continue to apply.
 - Keep reusable profile form validation in a shared library module so profile editors enforce the same constraints before saving.
+- Keep profile completion as an authenticated route and reuse one tested completeness rule for auth redirects; save through the signed-in client keyed by `user_id` to preserve RLS and uniqueness.
