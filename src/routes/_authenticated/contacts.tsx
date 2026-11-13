@@ -17,6 +17,8 @@ export const Route = createFileRoute("/_authenticated/contacts")({
       { name: "description", content: "Add and manage the people who get alerted when your heart rate is abnormal." },
       { property: "og:title", content: "Emergency contacts - Heart Monitor" },
       { property: "og:description", content: "Add and manage the people who get alerted when your heart rate is abnormal." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Contacts,

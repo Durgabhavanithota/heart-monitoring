@@ -17,6 +17,8 @@ export const Route = createFileRoute("/auth")({
       { name: "description", content: "Sign in or create your Heart Monitor account to track readings and alert your contacts." },
       { property: "og:title", content: "Sign in - Heart Monitor" },
       { property: "og:description", content: "Sign in or create your Heart Monitor account." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AuthPage,
@@ -156,7 +158,7 @@ function AuthPage() {
                   <Input id="su-password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
                 </div>
                 <Button type="submit" className="w-full" disabled={busy}>
-                  Create account
+                  {busy ? "Creating account…" : "Create account"}
                 </Button>
               </form>
             </TabsContent>
