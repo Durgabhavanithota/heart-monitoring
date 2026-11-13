@@ -156,7 +156,7 @@ function AuthPage() {
                   <Input id="su-password" type="password" required minLength={6} value={password} onChange={(e) => setPassword(e.target.value)} />
                 </div>
                 <Button type="submit" className="w-full" disabled={busy}>
-                  Create account
+                  {busy ? "Creating account…" : "Create account"}
                 </Button>
               </form>
             </TabsContent>

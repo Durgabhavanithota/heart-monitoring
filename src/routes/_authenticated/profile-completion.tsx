@@ -56,10 +56,10 @@ function ProfileCompletion() {
 
   useEffect(() => {
     if (!user) return;
-    const metadataName = typeof user.user_metadata.full_name === "string"
-      ? user.user_metadata.full_name
-      : typeof user.user_metadata.name === "string"
-        ? user.user_metadata.name
+    const metadataName = typeof user.user_metadata["full_name"] === "string"
+      ? user.user_metadata["full_name"]
+      : typeof user.user_metadata["name"] === "string"
+        ? user.user_metadata["name"]
         : "";
     setFullName(profileQuery.data?.full_name ?? metadataName);
     setAge(profileQuery.data?.age?.toString() ?? "");
