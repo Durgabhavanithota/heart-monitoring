@@ -13,6 +13,8 @@ export const Route = createFileRoute("/_authenticated/history")({
       { name: "description", content: "Every heart-rate reading you have recorded, with status, time and location." },
       { property: "og:title", content: "Heart rate history - Heart Monitor" },
       { property: "og:description", content: "Every heart-rate reading you have recorded, with status, time and location." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: History,

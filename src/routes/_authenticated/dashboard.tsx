@@ -21,6 +21,8 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
       { name: "description", content: "Analyze your heart rate and reach your emergency contacts instantly." },
       { property: "og:title", content: "Dashboard - Heart Monitor" },
       { property: "og:description", content: "Analyze your heart rate and reach your emergency contacts instantly." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Dashboard,

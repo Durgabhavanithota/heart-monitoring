@@ -34,6 +34,8 @@ export const Route = createFileRoute("/_authenticated/profile")({
       { name: "description", content: "Manage your Heart Monitor account details, password and preferences." },
       { property: "og:title", content: "Profile - Heart Monitor" },
       { property: "og:description", content: "Manage your Heart Monitor account details, password and preferences." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Profile,

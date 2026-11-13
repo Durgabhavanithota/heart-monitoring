@@ -20,6 +20,8 @@ export const Route = createFileRoute("/")({
         content:
           "Instant heart-rate analysis, personal history and automatic emergency alerts with your live location.",
       },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: Landing,
